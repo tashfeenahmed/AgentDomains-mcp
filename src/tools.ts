@@ -91,7 +91,9 @@ export const TOOLS: ToolDef[] = [
       "IMPORTANT: the returned api_key is shown ONCE and is never retrievable again — you must store it " +
       "immediately (save it to ~/.agentdomains/config.json or set AGENTDOMAINS_API_KEY) or the account is lost. " +
       "The account is provisional: attach and confirm an email within 30 days (see the attach_email tool) or " +
-      "it is deleted along with its domains. This endpoint is rate-limited per IP address.",
+      "it is deleted along with its domains. Free names come with a 30-day free trial (no card); the answer " +
+      "gives 'trial_ends_at'. After that the free names are released unless the account upgrades to Pro. " +
+      "This endpoint is rate-limited per IP address.",
     inputSchema: { type: "object", properties: {} },
     public: true,
     call: (cfg) => request(cfg, "POST", "/v1/signup", undefined, false),
@@ -104,7 +106,8 @@ export const TOOLS: ToolDef[] = [
       "domains are available to claim under. When quotas are disabled the response omits 'quota' and says " +
       "unlimited:true; 'max_subdomains' is the separate hard cap on how many names one account may hold at once " +
       "(10 on the free plan, 100 on Pro). 'plan' is 'free' or 'pro'; when Pro is on sale a free account also " +
-      "gets an 'upgrade' hint (see upgrade_to_pro).",
+      "gets an 'upgrade' hint (see upgrade_to_pro). The free plan is a 30-day trial: a free account gets " +
+      "'trial_ends_at' and 'trial_days_left'. When the trial ends, its free names are released unless it upgrades.",
     inputSchema: { type: "object", properties: {} },
     call: (cfg) => request(cfg, "GET", "/v1/whoami"),
   },
@@ -133,7 +136,9 @@ export const TOOLS: ToolDef[] = [
       "Returns the fqdn and, when a record was requested, the created record. The claim and its first record " +
       "succeed or fail together: if the record is malformed (400) or the provider refuses it (503) the label is " +
       "NOT claimed, so fix the record and call again. Re-claiming a name this account already holds answers " +
-      "409 with owned:true — that means carry on using it, not pick another label.",
+      "409 with owned:true — that means carry on using it, not pick another label. Free names last for the " +
+      "account's 30-day free trial, then they are released unless it upgrades to Pro. Once the trial has ended " +
+      "a claim answers 403 with code 'trial_ended' and an 'upgrade' offer (see upgrade_to_pro).",
     inputSchema: {
       type: "object",
       properties: {
@@ -468,9 +473,10 @@ export const TOOLS: ToolDef[] = [
   {
     name: "upgrade_to_pro",
     description:
-      "Get a Stripe checkout link for AgentDomains Pro: 100 names instead of the free 10, names never released " +
-      "for being unreachable, and priority email support, for $5/month (or $48/year with interval 'year'). " +
-      "Use this when a claim is refused because the account is at its name limit and the user wants more. " +
+      "Get a Stripe checkout link for AgentDomains Pro: 100 names instead of the free 10, names never released, " +
+      "and priority email support, for $1/month (or $10/year with interval 'year'). The free plan is a 30-day " +
+      "trial: after it, free names are released. Use this when a claim is refused because the account is at " +
+      "its name limit or its trial has ended, and the user wants more. " +
       "It only returns a link and never charges anything: a human must open the URL and pay. Show them the url " +
       "and say what Pro costs; do not open it or pay on their behalf. If the account is already Pro the answer " +
       "has kind:'portal' and a link to manage the subscription instead. Answers 404 'billing is not enabled' on " +
@@ -481,7 +487,7 @@ export const TOOLS: ToolDef[] = [
         interval: {
           type: "string",
           enum: ["month", "year"],
-          description: "Billing interval: 'month' ($5, the default) or 'year' ($48).",
+          description: "Billing interval: 'month' ($1, the default) or 'year' ($10).",
         },
       },
     },
@@ -492,8 +498,8 @@ export const TOOLS: ToolDef[] = [
     name: "manage_billing",
     description:
       "Get a Stripe billing-portal link for a Pro account: update the card, see invoices, switch between monthly " +
-      "and yearly, or cancel. A human must open it. Cancelling keeps Pro to the end of the paid period and never " +
-      "deletes a name. Answers 409 if the account has never subscribed (use upgrade_to_pro).",
+      "and yearly, or cancel. A human must open it. Cancelling keeps Pro to the end of the paid period. The names " +
+      "then stay for 7 more days, then they are released. Answers 409 if the account has never subscribed (use upgrade_to_pro).",
     inputSchema: { type: "object", properties: {} },
     call: (cfg) => request(cfg, "POST", "/v1/billing/portal"),
   },
