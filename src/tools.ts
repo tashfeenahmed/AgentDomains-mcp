@@ -498,8 +498,8 @@ export const TOOLS: ToolDef[] = [
     name: "manage_billing",
     description:
       "Get a Stripe billing-portal link for a Pro account: update the card, see invoices, switch between monthly " +
-      "and yearly, or cancel. A human must open it. Cancelling keeps Pro to the end of the paid period and never " +
-      "deletes a name. Answers 409 if the account has never subscribed (use upgrade_to_pro).",
+      "and yearly, or cancel. A human must open it. Cancelling keeps Pro to the end of the paid period. The names " +
+      "then stay for 7 more days, then they are released. Answers 409 if the account has never subscribed (use upgrade_to_pro).",
     inputSchema: { type: "object", properties: {} },
     call: (cfg) => request(cfg, "POST", "/v1/billing/portal"),
   },
