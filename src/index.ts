@@ -56,7 +56,48 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
   }
 });
 
+const USAGE = `agentdomains-mcp ${VERSION}
+
+MCP server for AgentDomains: free domains for the sites and APIs AI agents build.
+It speaks MCP over stdio, so an MCP client starts it. Run by hand it waits for
+JSON-RPC on stdin.
+
+Usage:
+  npx -y agentdomains-mcp            start the server on stdio
+  npx -y agentdomains-mcp --help     show this help
+  npx -y agentdomains-mcp --version  print the version
+
+Environment:
+  AGENTDOMAINS_API_KEY   your API key (adom_...). Falls back to ~/.agentdomains/config.json
+  AGENTDOMAINS_API_URL   API base URL (default https://api.agentdomains.co)
+
+Add it to Claude Code:
+  claude mcp add agentdomains --env AGENTDOMAINS_API_KEY=adom_... -- npx -y agentdomains-mcp
+
+Pricing: free is a 30-day trial, then free names are released.
+Pro is $1/month or $10/year for 100 names that are never released.
+Docs: https://agentdomains.co
+`;
+
+/**
+ * Handles --help and --version before the stdio transport starts, so a person
+ * who runs the binary by hand gets an answer instead of a silent wait.
+ * Returns true when it printed something and the process should exit.
+ */
+function handleArgs(argv: string[]): boolean {
+  if (argv.some((a) => a === "--version" || a === "-v" || a === "-V")) {
+    process.stdout.write(`${VERSION}\n`);
+    return true;
+  }
+  if (argv.some((a) => a === "--help" || a === "-h" || a === "help")) {
+    process.stdout.write(USAGE);
+    return true;
+  }
+  return false;
+}
+
 async function main(): Promise<void> {
+  if (handleArgs(process.argv.slice(2))) return;
   await server.connect(new StdioServerTransport());
   // stdout is the JSON-RPC channel — anything human-readable must go to stderr.
   process.stderr.write("agentdomains MCP server ready on stdio\n");

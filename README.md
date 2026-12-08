@@ -79,6 +79,9 @@ shown once and is never retrievable**, so store it immediately. Accounts are pro
 attach an email with `attach_email` and confirm it within 30 days or the account and its
 domains are deleted.
 
+**Price.** Free is a 30-day trial, no card. After 30 days the free names are released.
+Pro is $1/month or $10/year for 100 names that are never released (`upgrade_to_pro`).
+
 The API key is never logged, printed, or included in any tool output.
 
 ## Tools
@@ -87,11 +90,12 @@ The API key is never logged, printed, or included in any tool output.
 | --- | --- | --- |
 | `check_availability` | `GET /v1/available` | Is a label free? No key required. |
 | `signup` | `POST /v1/signup` | Create an account, get an API key (shown once). No key required. |
-| `whoami` | `GET /v1/whoami` | Account state, email, quota, usage. |
+| `whoami` | `GET /v1/whoami` | Account state, email, quota, usage, plan, and free-trial days left. |
 | `attach_email` | `POST /v1/account/email` | Attach an email and send its verification link. |
 | `claim_domain` | `POST /v1/subdomains` | Register `label.domain`, optionally with a first record. |
 | `list_domains` | `GET /v1/subdomains` | List every name on the account. |
 | `get_domain` | `GET /v1/subdomains/{label}` | One name, its records, forward/proxy state. |
+| `get_visits` | `GET /v1/subdomains/{label}/visits` | Visitor stats for a name with a forward or proxy. Free: the total. Pro: daily visits and top countries. |
 | `delete_domain` | `DELETE /v1/subdomains/{label}` | **Destructive** — permanently delete a name and its records. |
 | `add_dns_record` | `POST /v1/subdomains/{label}/records` | Add an A, AAAA, CNAME, or TXT record. |
 | `delete_record` | `DELETE /v1/subdomains/{label}/records/{id}` | **Destructive** — remove one record, keeping the name. Ids come from `get_domain`. |
@@ -102,7 +106,7 @@ The API key is never logged, printed, or included in any tool output.
 | `remove_proxy` | `DELETE /v1/subdomains/{label}/proxy` | Stop proxying. |
 | `delegate_nameservers` | `PUT /v1/subdomains/{label}/ns` | Delegate the name to your own nameservers. |
 | `delete_account` | `DELETE /v1/account[?force=true]` | **Destructive** — close the account and kill its key; refuses while names are held unless `force`. |
-| `upgrade_to_pro` | `POST /v1/billing/checkout` | A Stripe checkout link for Pro (100 names, $1/month or $10/year). Charges nothing; a human opens the link and pays. |
+| `upgrade_to_pro` | `POST /v1/billing/checkout` | A Stripe checkout link for Pro (100 names, never released, $1/month or $10/year). Charges nothing; a human opens the link and pays. |
 | `manage_billing` | `POST /v1/billing/portal` | A Stripe billing-portal link for a Pro account (card, invoices, interval, cancel). |
 
 Every label-scoped tool takes an optional `domain` (`makes.fyi`, the default, or

@@ -12,7 +12,7 @@ const PKG_VERSION = JSON.parse(readFileSync(join(root, "package.json"), "utf8"))
 
 const EXPECTED = [
   "check_availability", "signup", "whoami", "attach_email", "claim_domain",
-  "list_domains", "get_domain", "delete_domain", "add_dns_record", "delete_record",
+  "list_domains", "get_domain", "get_visits", "delete_domain", "add_dns_record", "delete_record",
   "add_acme_challenge", "set_forward", "remove_forward", "set_proxy",
   "remove_proxy", "delegate_nameservers", "delete_account",
   "upgrade_to_pro", "manage_billing",
