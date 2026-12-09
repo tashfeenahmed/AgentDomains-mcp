@@ -20,7 +20,7 @@ const domainProp = {
   domain: {
     type: "string",
     description:
-      "Which domain to act under: 'makes.fyi' (the default) or 'agentdomains.co'. " +
+      "Which domain to act under: 'makes.fyi' (the default), 'agentdomains.co' or 'fa.fyi'. " +
       "The same label can exist under each, so pass this whenever you are not using the default.",
   },
 } as const;
@@ -130,7 +130,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "claim_domain",
     description:
-      "Register a subdomain (label.makes.fyi or label.agentdomains.co) on this account, optionally creating its " +
+      "Register a subdomain (label.makes.fyi, label.agentdomains.co or label.fa.fyi) on this account, optionally creating its " +
       "first DNS record in the same call. An email is required the first time an account registers a name — pass " +
       "'email' here or call attach_email first; the name is reaped if that email is not confirmed within 30 days. " +
       "Returns the fqdn and, when a record was requested, the created record. The claim and its first record " +
