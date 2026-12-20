@@ -35,7 +35,7 @@ export function loadConfig(): ApiConfig {
   }
   return {
     baseUrl: (process.env.AGENTDOMAINS_API_URL || disk.api_url || DEFAULT_API_URL).replace(/\/+$/, ""),
-    apiKey: process.env.AGENTDOMAINS_API_KEY || disk.api_key || "",
+    apiKey: (process.env.AGENTDOMAINS_API_KEY !== undefined ? process.env.AGENTDOMAINS_API_KEY : disk.api_key) || "",
   };
 }
 
@@ -72,7 +72,7 @@ export async function request(
     // MCP tool call apart from a curl or from the Go CLI.
     "User-Agent": USER_AGENT,
   };
-  if (cfg.apiKey) headers["Authorization"] = `Bearer ${cfg.apiKey}`;
+  if (needKey && cfg.apiKey) headers["Authorization"] = `Bearer ${cfg.apiKey}`;
 
   let res: Response;
   try {
@@ -81,6 +81,7 @@ export async function request(
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
       redirect: "manual",
+      signal: AbortSignal.timeout(30_000),
     });
   } catch (err) {
     throw new ApiError(
@@ -93,7 +94,16 @@ export async function request(
   if (res.status >= 300) {
     let msg = "";
     try {
-      msg = (JSON.parse(raw) as { error?: string }).error || "";
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        const extraKeys = Object.keys(parsed).filter((k) => k !== "error");
+        if (extraKeys.length > 0) {
+          // Preserve structured fields (e.g. owned, code, upgrade, subdomains) that tool callers inspect.
+          msg = JSON.stringify(parsed, null, 2);
+        } else if (typeof parsed.error === "string") {
+          msg = parsed.error;
+        }
+      }
     } catch {
       // Non-JSON error body — fall back to the status line below.
     }
@@ -112,7 +122,10 @@ export async function request(
  * label-scoped endpoint uses (mirrors resourcePath in the Go CLI).
  */
 export function resourcePath(label: string, suffix = "", domain?: string): string {
-  let p = `/v1/subdomains/${encodeURIComponent(label)}${suffix}`;
+  if (typeof label !== "string" || !label.trim()) {
+    throw new ApiError("label is required", 400);
+  }
+  let p = `/v1/subdomains/${encodeURIComponent(label.trim())}${suffix}`;
   if (domain) p += `?domain=${encodeURIComponent(domain)}`;
   return p;
 }
