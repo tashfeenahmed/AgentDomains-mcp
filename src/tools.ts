@@ -4,7 +4,14 @@
 // response shapes mirror the Go CLI (cmd/agentdomains/main.go) exactly, so a
 // tool call and the equivalent CLI command hit the API identically.
 
-import { ApiConfig, request, resourcePath } from "./api.js";
+import { ApiConfig, ApiError, request, resourcePath } from "./api.js";
+import {
+  expectInterval,
+  expectNameservers,
+  expectOptionalBoolean,
+  expectOptionalString,
+  expectString,
+} from "./validate.js";
 
 export interface ToolDef {
   name: string;
@@ -78,8 +85,11 @@ export const TOOLS: ToolDef[] = [
     },
     public: true,
     call: (cfg, a) => {
-      const q = new URLSearchParams({ label: String(a.label) });
-      if (a.domain) q.set("domain", String(a.domain));
+      const label = expectString(a.label, "label");
+      const q = new URLSearchParams({ label });
+      if (a.domain != null && a.domain !== "") {
+        q.set("domain", expectString(a.domain, "domain"));
+      }
       return request(cfg, "GET", `/v1/available?${q.toString()}`, undefined, false);
     },
   },
@@ -124,7 +134,7 @@ export const TOOLS: ToolDef[] = [
       },
       required: ["email"],
     },
-    call: (cfg, a) => request(cfg, "POST", "/v1/account/email", { email: a.email }),
+    call: (cfg, a) => request(cfg, "POST", "/v1/account/email", { email: expectString(a.email, "email") }),
   },
 
   {
@@ -172,6 +182,11 @@ export const TOOLS: ToolDef[] = [
         body.type = a.type;
         body.content = a.content ?? "";
         body.host = a.host ?? "";
+      } else if (
+        (typeof a.content === "string" && a.content.trim() !== "") ||
+        (typeof a.host === "string" && a.host.trim() !== "")
+      ) {
+        throw new ApiError("type is required when content or host is provided", 400);
       }
       return request(cfg, "POST", "/v1/subdomains", body);
     },
@@ -214,7 +229,12 @@ export const TOOLS: ToolDef[] = [
     },
     call: (cfg, a) => {
       let p = resourcePath(a.label, "/visits", a.domain);
-      if (a.days) p += (p.includes("?") ? "&" : "?") + "days=" + encodeURIComponent(String(a.days));
+      if (a.days != null) {
+        if (typeof a.days !== "number" || !Number.isInteger(a.days) || a.days < 1 || a.days > 90) {
+          throw new ApiError("days must be an integer between 1 and 90", 400);
+        }
+        p += (p.includes("?") ? "&" : "?") + "days=" + encodeURIComponent(String(a.days));
+      }
       return request(cfg, "GET", p);
     },
   },
@@ -261,10 +281,10 @@ export const TOOLS: ToolDef[] = [
       required: ["label", "type", "content"],
     },
     call: (cfg, a) =>
-      request(cfg, "POST", resourcePath(a.label, "/records", a.domain), {
-        type: a.type,
-        content: a.content,
-        host: a.host ?? "",
+      request(cfg, "POST", resourcePath(a.label, "/records", expectOptionalString(a.domain, "domain")), {
+        type: expectString(a.type, "type"),
+        content: expectString(a.content, "content"),
+        host: expectOptionalString(a.host, "host") ?? "",
       }),
   },
 
@@ -288,8 +308,10 @@ export const TOOLS: ToolDef[] = [
       },
       required: ["label", "record_id"],
     },
-    call: (cfg, a) =>
-      request(cfg, "DELETE", resourcePath(a.label, `/records/${encodeURIComponent(String(a.record_id))}`, a.domain)),
+    call: (cfg, a) => {
+      const recordId = expectString(a.record_id, "record_id");
+      return request(cfg, "DELETE", resourcePath(a.label, `/records/${encodeURIComponent(recordId)}`, a.domain));
+    },
   },
 
   {
@@ -312,9 +334,9 @@ export const TOOLS: ToolDef[] = [
       required: ["label", "value"],
     },
     call: (cfg, a) =>
-      request(cfg, "POST", resourcePath(a.label, "/records", a.domain), {
+      request(cfg, "POST", resourcePath(a.label, "/records", expectOptionalString(a.domain, "domain")), {
         type: "TXT",
-        content: a.value,
+        content: expectString(a.value, "value"),
         host: "_acme-challenge",
       }),
   },
@@ -354,15 +376,17 @@ export const TOOLS: ToolDef[] = [
       required: ["label", "target"],
     },
     call: (cfg, a) => {
+      const domain = expectOptionalString(a.domain, "domain");
+      const email = expectOptionalString(a.email, "email");
       const body: Record<string, unknown> = {
-        target: a.target,
-        permanent: a.permanent ?? false,
-        preserve_path: a.preserve_path ?? true,
-        cloak: a.cloak ?? false,
+        target: expectString(a.target, "target"),
+        permanent: expectOptionalBoolean(a.permanent, "permanent") ?? false,
+        preserve_path: expectOptionalBoolean(a.preserve_path, "preserve_path") ?? true,
+        cloak: expectOptionalBoolean(a.cloak, "cloak") ?? false,
       };
-      if (a.domain) body.domain = a.domain;
-      if (a.email) body.email = a.email;
-      return request(cfg, "PUT", resourcePath(a.label, "/forward", a.domain), body);
+      if (domain) body.domain = domain;
+      if (email) body.email = email;
+      return request(cfg, "PUT", resourcePath(a.label, "/forward", domain), body);
     },
   },
 
@@ -403,10 +427,12 @@ export const TOOLS: ToolDef[] = [
       required: ["label", "origin"],
     },
     call: (cfg, a) => {
-      const body: Record<string, unknown> = { origin: a.origin };
-      if (a.domain) body.domain = a.domain;
-      if (a.email) body.email = a.email;
-      return request(cfg, "PUT", resourcePath(a.label, "/proxy", a.domain), body);
+      const domain = expectOptionalString(a.domain, "domain");
+      const email = expectOptionalString(a.email, "email");
+      const body: Record<string, unknown> = { origin: expectString(a.origin, "origin") };
+      if (domain) body.domain = domain;
+      if (email) body.email = email;
+      return request(cfg, "PUT", resourcePath(a.label, "/proxy", domain), body);
     },
   },
 
@@ -443,7 +469,9 @@ export const TOOLS: ToolDef[] = [
       required: ["label", "nameservers"],
     },
     call: (cfg, a) =>
-      request(cfg, "PUT", resourcePath(a.label, "/ns", a.domain), { nameservers: a.nameservers }),
+      request(cfg, "PUT", resourcePath(a.label, "/ns", expectOptionalString(a.domain, "domain")), {
+        nameservers: expectNameservers(a.nameservers),
+      }),
   },
 
   {
@@ -467,7 +495,12 @@ export const TOOLS: ToolDef[] = [
         },
       },
     },
-    call: (cfg, a) => request(cfg, "DELETE", a.force ? "/v1/account?force=true" : "/v1/account"),
+    call: (cfg, a) => {
+      if (a.force != null && typeof a.force !== "boolean") {
+        throw new ApiError("force must be a boolean", 400);
+      }
+      return request(cfg, "DELETE", a.force === true ? "/v1/account?force=true" : "/v1/account");
+    },
   },
 
   {
@@ -491,7 +524,7 @@ export const TOOLS: ToolDef[] = [
         },
       },
     },
-    call: (cfg, a) => request(cfg, "POST", "/v1/billing/checkout", { interval: a.interval ?? "month" }),
+    call: (cfg, a) => request(cfg, "POST", "/v1/billing/checkout", { interval: expectInterval(a.interval) }),
   },
 
   {
