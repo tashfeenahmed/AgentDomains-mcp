@@ -20,7 +20,7 @@ const domainProp = {
   domain: {
     type: "string",
     description:
-      "Which domain to act under: 'makes.fyi' (the default), 'agentdomains.co' or 'fa.fyi'. " +
+      "Which domain to act under: 'fa.fyi' (the default for a new name), 'agentdomains.co' or 'makes.fyi'. " +
       "The same label can exist under each, so pass this whenever you are not using the default.",
   },
 } as const;
@@ -28,7 +28,7 @@ const domainProp = {
 const labelProp = {
   label: {
     type: "string",
-    description: "The subdomain label, without the domain suffix (e.g. 'myapp' for myapp.makes.fyi).",
+    description: "The subdomain label, without the domain suffix (e.g. 'myapp' for myapp.fa.fyi).",
   },
 } as const;
 
@@ -130,7 +130,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "claim_domain",
     description:
-      "Register a subdomain (label.makes.fyi, label.agentdomains.co or label.fa.fyi) on this account, optionally creating its " +
+      "Register a subdomain (label.fa.fyi, label.agentdomains.co or label.fa.fyi) on this account, optionally creating its " +
       "first DNS record in the same call. An email is required the first time an account registers a name — pass " +
       "'email' here or call attach_email first; the name is reaped if that email is not confirmed within 30 days. " +
       "Returns the fqdn and, when a record was requested, the created record. The claim and its first record " +
@@ -159,7 +159,7 @@ export const TOOLS: ToolDef[] = [
         },
         host: {
           type: "string",
-          description: "Optional extra sub-label for the record (e.g. 'www' gives www.myapp.makes.fyi).",
+          description: "Optional extra sub-label for the record (e.g. 'www' gives www.myapp.fa.fyi).",
         },
       },
       required: ["label"],
@@ -254,7 +254,7 @@ export const TOOLS: ToolDef[] = [
         host: {
           type: "string",
           description:
-            "Optional extra sub-label under the name (e.g. 'www' creates www.myapp.makes.fyi). Omit for the name itself.",
+            "Optional extra sub-label under the name (e.g. 'www' creates www.myapp.fa.fyi). Omit for the name itself.",
         },
         ...domainProp,
       },
@@ -327,7 +327,7 @@ export const TOOLS: ToolDef[] = [
       "preserves the request path and query. HTTPS at the edge is handled for you. " +
       "A forward TAKES OVER the hostname: any A/AAAA/CNAME record on the label itself is deleted as part of this " +
       "call and returned in 'replaced_records' — report those to the user, since the name no longer points where " +
-      "it did. Records on a sub-label (www.myapp.makes.fyi) and TXT records are untouched. If the forward fails " +
+      "it did. Records on a sub-label (www.myapp.fa.fyi) and TXT records are untouched. If the forward fails " +
       "to come up the replaced records are restored, with new ids.",
     inputSchema: {
       type: "object",

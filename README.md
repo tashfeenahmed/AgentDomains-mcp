@@ -109,12 +109,12 @@ The API key is never logged, printed, or included in any tool output.
 | `upgrade_to_pro` | `POST /v1/billing/checkout` | A Stripe checkout link for Pro (100 names, never released, $1/month or $10/year). Charges nothing; a human opens the link and pays. |
 | `manage_billing` | `POST /v1/billing/portal` | A Stripe billing-portal link for a Pro account (card, invoices, interval, cancel). |
 
-Every label-scoped tool takes an optional `domain` (`makes.fyi`, the default,
-`agentdomains.co` or `fa.fyi`).
+Every label-scoped tool takes an optional `domain` (`fa.fyi`, the default for a new name,
+`agentdomains.co` or `makes.fyi`).
 
 **Setting a forward or a proxy takes the hostname over.** The `A`/`AAAA`/`CNAME` records
 on the label itself are deleted in the same call and handed back as `replaced_records`,
-so tell the user what moved. Sub-label records (`www.myapp.makes.fyi`) and TXT records
+so tell the user what moved. Sub-label records (`www.myapp.fa.fyi`) and TXT records
 are left alone, and if the forward fails to come up the replaced records are restored
 with new ids.
 
