@@ -5,13 +5,13 @@
 // tool call and the equivalent CLI command hit the API identically.
 
 import { ApiConfig, ApiError, request, resourcePath } from "./api.js";
-
-function requireNonEmptyString(val: unknown, field: string): string {
-  if (typeof val !== "string" || !val.trim()) {
-    throw new ApiError(`${field} must be a non-empty string`, 400);
-  }
-  return val.trim();
-}
+import {
+  expectInterval,
+  expectNameservers,
+  expectOptionalBoolean,
+  expectOptionalString,
+  expectString,
+} from "./validate.js";
 
 export interface ToolDef {
   name: string;
@@ -85,10 +85,10 @@ export const TOOLS: ToolDef[] = [
     },
     public: true,
     call: (cfg, a) => {
-      const label = requireNonEmptyString(a.label, "label");
+      const label = expectString(a.label, "label");
       const q = new URLSearchParams({ label });
-      if (a.domain !== undefined && a.domain !== "") {
-        q.set("domain", requireNonEmptyString(a.domain, "domain"));
+      if (a.domain != null && a.domain !== "") {
+        q.set("domain", expectString(a.domain, "domain"));
       }
       return request(cfg, "GET", `/v1/available?${q.toString()}`, undefined, false);
     },
@@ -134,7 +134,7 @@ export const TOOLS: ToolDef[] = [
       },
       required: ["email"],
     },
-    call: (cfg, a) => request(cfg, "POST", "/v1/account/email", { email: a.email }),
+    call: (cfg, a) => request(cfg, "POST", "/v1/account/email", { email: expectString(a.email, "email") }),
   },
 
   {
@@ -229,7 +229,7 @@ export const TOOLS: ToolDef[] = [
     },
     call: (cfg, a) => {
       let p = resourcePath(a.label, "/visits", a.domain);
-      if (a.days !== undefined) {
+      if (a.days != null) {
         if (typeof a.days !== "number" || !Number.isInteger(a.days) || a.days < 1 || a.days > 90) {
           throw new ApiError("days must be an integer between 1 and 90", 400);
         }
@@ -281,10 +281,10 @@ export const TOOLS: ToolDef[] = [
       required: ["label", "type", "content"],
     },
     call: (cfg, a) =>
-      request(cfg, "POST", resourcePath(a.label, "/records", a.domain), {
-        type: a.type,
-        content: a.content,
-        host: a.host ?? "",
+      request(cfg, "POST", resourcePath(a.label, "/records", expectOptionalString(a.domain, "domain")), {
+        type: expectString(a.type, "type"),
+        content: expectString(a.content, "content"),
+        host: expectOptionalString(a.host, "host") ?? "",
       }),
   },
 
@@ -309,7 +309,7 @@ export const TOOLS: ToolDef[] = [
       required: ["label", "record_id"],
     },
     call: (cfg, a) => {
-      const recordId = requireNonEmptyString(a.record_id, "record_id");
+      const recordId = expectString(a.record_id, "record_id");
       return request(cfg, "DELETE", resourcePath(a.label, `/records/${encodeURIComponent(recordId)}`, a.domain));
     },
   },
@@ -334,9 +334,9 @@ export const TOOLS: ToolDef[] = [
       required: ["label", "value"],
     },
     call: (cfg, a) =>
-      request(cfg, "POST", resourcePath(a.label, "/records", a.domain), {
+      request(cfg, "POST", resourcePath(a.label, "/records", expectOptionalString(a.domain, "domain")), {
         type: "TXT",
-        content: a.value,
+        content: expectString(a.value, "value"),
         host: "_acme-challenge",
       }),
   },
@@ -376,15 +376,17 @@ export const TOOLS: ToolDef[] = [
       required: ["label", "target"],
     },
     call: (cfg, a) => {
+      const domain = expectOptionalString(a.domain, "domain");
+      const email = expectOptionalString(a.email, "email");
       const body: Record<string, unknown> = {
-        target: a.target,
-        permanent: a.permanent ?? false,
-        preserve_path: a.preserve_path ?? true,
-        cloak: a.cloak ?? false,
+        target: expectString(a.target, "target"),
+        permanent: expectOptionalBoolean(a.permanent, "permanent") ?? false,
+        preserve_path: expectOptionalBoolean(a.preserve_path, "preserve_path") ?? true,
+        cloak: expectOptionalBoolean(a.cloak, "cloak") ?? false,
       };
-      if (a.domain) body.domain = a.domain;
-      if (a.email) body.email = a.email;
-      return request(cfg, "PUT", resourcePath(a.label, "/forward", a.domain), body);
+      if (domain) body.domain = domain;
+      if (email) body.email = email;
+      return request(cfg, "PUT", resourcePath(a.label, "/forward", domain), body);
     },
   },
 
@@ -425,10 +427,12 @@ export const TOOLS: ToolDef[] = [
       required: ["label", "origin"],
     },
     call: (cfg, a) => {
-      const body: Record<string, unknown> = { origin: a.origin };
-      if (a.domain) body.domain = a.domain;
-      if (a.email) body.email = a.email;
-      return request(cfg, "PUT", resourcePath(a.label, "/proxy", a.domain), body);
+      const domain = expectOptionalString(a.domain, "domain");
+      const email = expectOptionalString(a.email, "email");
+      const body: Record<string, unknown> = { origin: expectString(a.origin, "origin") };
+      if (domain) body.domain = domain;
+      if (email) body.email = email;
+      return request(cfg, "PUT", resourcePath(a.label, "/proxy", domain), body);
     },
   },
 
@@ -465,7 +469,9 @@ export const TOOLS: ToolDef[] = [
       required: ["label", "nameservers"],
     },
     call: (cfg, a) =>
-      request(cfg, "PUT", resourcePath(a.label, "/ns", a.domain), { nameservers: a.nameservers }),
+      request(cfg, "PUT", resourcePath(a.label, "/ns", expectOptionalString(a.domain, "domain")), {
+        nameservers: expectNameservers(a.nameservers),
+      }),
   },
 
   {
@@ -490,7 +496,7 @@ export const TOOLS: ToolDef[] = [
       },
     },
     call: (cfg, a) => {
-      if (a.force !== undefined && typeof a.force !== "boolean") {
+      if (a.force != null && typeof a.force !== "boolean") {
         throw new ApiError("force must be a boolean", 400);
       }
       return request(cfg, "DELETE", a.force === true ? "/v1/account?force=true" : "/v1/account");
@@ -518,7 +524,7 @@ export const TOOLS: ToolDef[] = [
         },
       },
     },
-    call: (cfg, a) => request(cfg, "POST", "/v1/billing/checkout", { interval: a.interval ?? "month" }),
+    call: (cfg, a) => request(cfg, "POST", "/v1/billing/checkout", { interval: expectInterval(a.interval) }),
   },
 
   {

@@ -29,7 +29,15 @@ export function loadConfig(): ApiConfig {
   let disk: DiskConfig = {};
   try {
     const raw = readFileSync(join(homedir(), ".agentdomains", "config.json"), "utf8");
-    disk = JSON.parse(raw) as DiskConfig;
+    const parsed: unknown = JSON.parse(raw);
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      const obj = parsed as Record<string, unknown>;
+      disk = {
+        api_url: typeof obj.api_url === "string" ? obj.api_url : undefined,
+        api_key: typeof obj.api_key === "string" ? obj.api_key : undefined,
+        account_id: typeof obj.account_id === "string" ? obj.account_id : undefined,
+      };
+    }
   } catch {
     // No config file (or unreadable/!JSON) — env vars alone are a valid setup.
   }
