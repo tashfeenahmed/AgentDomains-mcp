@@ -45,13 +45,21 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
   // Config is read per call so a key written to disk mid-session (right after
   // the signup tool) is picked up without restarting the server.
   const cfg = loadConfig();
-  try {
-    const result = await tool.call(cfg, (req.params.arguments ?? {}) as Record<string, any>);
-    return { content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }] };
-  } catch (err) {
+  const rawArgs = req.params.arguments ?? {};
+  if (typeof rawArgs !== "object" || rawArgs === null || Array.isArray(rawArgs)) {
     return {
       isError: true,
-      content: [{ type: "text" as const, text: (err as Error).message }],
+      content: [{ type: "text" as const, text: "tool arguments must be a JSON object" }],
+    };
+  }
+  try {
+    const result = await tool.call(cfg, rawArgs as Record<string, any>);
+    return { content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }] };
+  } catch (err) {
+    const text = err instanceof Error && err.message ? err.message : String(err);
+    return {
+      isError: true,
+      content: [{ type: "text" as const, text }],
     };
   }
 });

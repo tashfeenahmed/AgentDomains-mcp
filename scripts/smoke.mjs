@@ -103,6 +103,24 @@ try {
   if (!text.includes("no API key")) fail(`unexpected keyless error text: ${text}`);
   console.log("ok  tools/call whoami (no key) -> clean tool error");
 
+  // Input validation regressions: missing label/record_id, non-boolean force, out-of-range days, orphaned content.
+  const invalidCases = [
+    { id: 4, name: "check_availability", args: {}, want: "label must be a non-empty string" },
+    { id: 5, name: "delete_record", args: { label: "myapp" }, want: "record_id must be a non-empty string" },
+    { id: 6, name: "delete_account", args: { force: "false" }, want: "force must be a boolean" },
+    { id: 7, name: "get_visits", args: { label: "myapp", days: 0 }, want: "days must be an integer between 1 and 90" },
+    { id: 8, name: "claim_domain", args: { label: "myapp", content: "1.2.3.4" }, want: "type is required" },
+  ];
+  for (const tc of invalidCases) {
+    send({ jsonrpc: "2.0", id: tc.id, method: "tools/call", params: { name: tc.name, arguments: tc.args } });
+    const res = await waitFor(tc.id);
+    if (res.error) fail(`${tc.name} crashed the protocol: ${JSON.stringify(res.error)}`);
+    if (!res.result?.isError) fail(`${tc.name} should have returned isError`);
+    const msg = res.result.content?.[0]?.text ?? "";
+    if (!msg.includes(tc.want)) fail(`${tc.name} returned ${JSON.stringify(msg)}, want substring ${JSON.stringify(tc.want)}`);
+  }
+  console.log("ok  tools/call validation checks -> all 5 rejected cleanly");
+
   console.log("\nSMOKE TEST PASSED");
   child.kill();
   process.exit(0);
