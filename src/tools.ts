@@ -102,7 +102,7 @@ export const TOOLS: ToolDef[] = [
       "immediately (save it to ~/.agentdomains/config.json or set AGENTDOMAINS_API_KEY) or the account is lost. " +
       "The account is provisional: attach and confirm an email within 30 days (see the attach_email tool) or " +
       "it is deleted along with its domains. Free names come with a 30-day free trial (no card); the answer " +
-      "gives 'trial_ends_at'. After that the free names are released unless the account upgrades to Pro. " +
+      "gives 'trial_ends_at'. After that the names stop working unless the account upgrades to Pro. With a confirmed email they are kept for 30 more days, and an upgrade puts them back. " +
       "This endpoint is rate-limited per IP address.",
     inputSchema: { type: "object", properties: {} },
     public: true,
@@ -117,7 +117,7 @@ export const TOOLS: ToolDef[] = [
       "unlimited:true; 'max_subdomains' is the separate hard cap on how many names one account may hold at once " +
       "(10 on the free plan, 100 on Pro). 'plan' is 'free' or 'pro'; when Pro is on sale a free account also " +
       "gets an 'upgrade' hint (see upgrade_to_pro). The free plan is a 30-day trial: a free account gets " +
-      "'trial_ends_at' and 'trial_days_left'. When the trial ends, its free names are released unless it upgrades.",
+      "'trial_ends_at' and 'trial_days_left'. When the trial ends, its names stop working unless it upgrades. With a confirmed email they are kept for 30 more days, and an upgrade puts them back.",
     inputSchema: { type: "object", properties: {} },
     call: (cfg) => request(cfg, "GET", "/v1/whoami"),
   },
@@ -140,14 +140,14 @@ export const TOOLS: ToolDef[] = [
   {
     name: "claim_domain",
     description:
-      "Register a subdomain (label.fa.fyi, label.agentdomains.co or label.fa.fyi) on this account, optionally creating its " +
+      "Register a subdomain (label.fa.fyi, label.agentdomains.co or label.makes.fyi) on this account, optionally creating its " +
       "first DNS record in the same call. An email is required the first time an account registers a name — pass " +
       "'email' here or call attach_email first; the name is reaped if that email is not confirmed within 30 days. " +
       "Returns the fqdn and, when a record was requested, the created record. The claim and its first record " +
       "succeed or fail together: if the record is malformed (400) or the provider refuses it (503) the label is " +
       "NOT claimed, so fix the record and call again. Re-claiming a name this account already holds answers " +
       "409 with owned:true — that means carry on using it, not pick another label. Free names last for the " +
-      "account's 30-day free trial, then they are released unless it upgrades to Pro. Once the trial has ended " +
+      "account's 30-day free trial, then they stop working unless it upgrades to Pro. Once the trial has ended " +
       "a claim answers 403 with code 'trial_ended' and an 'upgrade' offer (see upgrade_to_pro).",
     inputSchema: {
       type: "object",
@@ -508,7 +508,7 @@ export const TOOLS: ToolDef[] = [
     description:
       "Get a Stripe checkout link for AgentDomains Pro: 100 names instead of the free 10, names never released, " +
       "and priority email support, for $1/month (or $10/year with interval 'year'). The free plan is a 30-day " +
-      "trial: after it, free names are released. Use this when a claim is refused because the account is at " +
+      "trial: after it, names stop working. Use this when a claim is refused because the account is at " +
       "its name limit or its trial has ended, and the user wants more. " +
       "It only returns a link and never charges anything: a human must open the URL and pay. Show them the url " +
       "and say what Pro costs; do not open it or pay on their behalf. If the account is already Pro the answer " +
