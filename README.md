@@ -79,7 +79,7 @@ shown once and is never retrievable**, so store it immediately. Accounts are pro
 attach an email with `attach_email` and confirm it within 30 days or the account and its
 domains are deleted.
 
-**Price.** Free is a 30-day trial, no card. After 30 days the free names are released.
+**Price.** Free is a 30-day trial, no card. After 30 days the names stop working. With a confirmed email they are kept for 30 more days, and an upgrade puts them back.
 Pro is $1/month or $10/year for 100 names that are never released (`upgrade_to_pro`).
 
 The API key is never logged, printed, or included in any tool output.

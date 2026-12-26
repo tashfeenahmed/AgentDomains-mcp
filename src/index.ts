@@ -82,7 +82,7 @@ Environment:
 Add it to Claude Code:
   claude mcp add agentdomains --env AGENTDOMAINS_API_KEY=adom_... -- npx -y agentdomains-mcp
 
-Pricing: free is a 30-day trial, then free names are released.
+Pricing: free is a 30-day trial, then free names stop working.
 Pro is $1/month or $10/year for 100 names that are never released.
 Docs: https://agentdomains.co
 `;
