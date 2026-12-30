@@ -22,6 +22,11 @@ export interface ToolDef {
   call(cfg: ApiConfig, args: Record<string, any>): Promise<unknown>;
 }
 
+/** Said by every tool that puts a name online. */
+const CONFIRM_FIRST =
+  " Needs a confirmed account email (or Pro): before that it answers 403 with code email_not_confirmed and " +
+  "changes nothing online. Ask the user to open the link in their inbox, then make the same call again.";
+
 /** The optional `domain` property shared by every label-scoped tool. */
 const domainProp = {
   domain: {
@@ -100,7 +105,8 @@ export const TOOLS: ToolDef[] = [
       "Create a new AgentDomains account and get an API key. Requires no existing key. " +
       "IMPORTANT: the returned api_key is shown ONCE and is never retrievable again — you must store it " +
       "immediately (save it to ~/.agentdomains/config.json or set AGENTDOMAINS_API_KEY) or the account is lost. " +
-      "The account is provisional: attach and confirm an email within 30 days (see the attach_email tool) or " +
+      "The account is provisional: it can claim one name at once, but the name goes online only after a human " +
+      "confirms the account's email. Attach and confirm an email within 30 days (see the attach_email tool) or " +
       "it is deleted along with its domains. Free names come with a 30-day free trial (no card); the answer " +
       "gives 'trial_ends_at'. After that the names stop working unless the account upgrades to Pro. With a confirmed email they are kept for 30 more days, and an upgrade puts them back. " +
       "This endpoint is rate-limited per IP address.",
@@ -126,7 +132,8 @@ export const TOOLS: ToolDef[] = [
     name: "attach_email",
     description:
       "Attach an email address to the account and send it a verification link. A human must click that link " +
-      "within 30 days or the provisional account and its domains are deleted. Use this right after signup.",
+      "before the account's name can go online, and within 30 days or the provisional account and its domains are " +
+      "deleted. Use this right after signup, and again to send the link once more.",
     inputSchema: {
       type: "object",
       properties: {
@@ -143,8 +150,11 @@ export const TOOLS: ToolDef[] = [
       "Register a subdomain (label.fa.fyi, label.agentdomains.co or label.makes.fyi) on this account, optionally creating its " +
       "first DNS record in the same call. An email is required the first time an account registers a name — pass " +
       "'email' here or call attach_email first; the name is reaped if that email is not confirmed within 30 days. " +
-      "Returns the fqdn and, when a record was requested, the created record. The claim and its first record " +
-      "succeed or fail together: if the record is malformed (400) or the provider refuses it (503) the label is " +
+      "Until the email is confirmed (or the account is on Pro) an account can hold ONE name and nothing goes " +
+      "online: the name is claimed, 'record' is null, and 'next_step' says what to do. A second claim answers " +
+      "403 with code email_not_confirmed. Ask the user to open the link in their inbox, then call again. " +
+      "Returns the fqdn and, when a record was requested, the created record. On a confirmed account the claim " +
+      "and its first record succeed or fail together: if the record is malformed (400) or the provider refuses it (503) the label is " +
       "NOT claimed, so fix the record and call again. Re-claiming a name this account already holds answers " +
       "409 with owned:true — that means carry on using it, not pick another label. Free names last for the " +
       "account's 30-day free trial, then they stop working unless it upgrades to Pro. Once the trial has ended " +
@@ -261,7 +271,8 @@ export const TOOLS: ToolDef[] = [
       "point at another hostname, or TXT for verification strings. Adding a record does not replace existing " +
       "ones; use delete_record to remove a single one. Refused with a 409 while the label carries a forward or " +
       "a proxy (they own the hostname) — call remove_forward or remove_proxy first, or add the record on a " +
-      "sub-label via 'host', which is a different hostname and unaffected.",
+      "sub-label via 'host', which is a different hostname and unaffected." +
+      CONFIRM_FIRST,
     inputSchema: {
       type: "object",
       properties: {
@@ -320,7 +331,8 @@ export const TOOLS: ToolDef[] = [
       "Publish a Let's Encrypt DNS-01 challenge: creates a TXT record at _acme-challenge.<label>.<domain> with " +
       "the token your ACME client printed. Use this to get a certificate without exposing port 80 (for example " +
       "for a wildcard cert, or a host behind NAT). DNS propagates within seconds, then tell your ACME client to " +
-      "continue. For a normal public web server, HTTP-01 validation needs no DNS record at all.",
+      "continue. For a normal public web server, HTTP-01 validation needs no DNS record at all." +
+      CONFIRM_FIRST,
     inputSchema: {
       type: "object",
       properties: {
@@ -350,7 +362,8 @@ export const TOOLS: ToolDef[] = [
       "A forward TAKES OVER the hostname: any A/AAAA/CNAME record on the label itself is deleted as part of this " +
       "call and returned in 'replaced_records' — report those to the user, since the name no longer points where " +
       "it did. Records on a sub-label (www.myapp.fa.fyi) and TXT records are untouched. If the forward fails " +
-      "to come up the replaced records are restored, with new ids.",
+      "to come up the replaced records are restored, with new ids." +
+      CONFIRM_FIRST,
     inputSchema: {
       type: "object",
       properties: {
@@ -412,7 +425,8 @@ export const TOOLS: ToolDef[] = [
       "the hostname: A/AAAA/CNAME records on the label itself are deleted and returned in 'replaced_records', " +
       "while sub-label and TXT records are untouched. A proxy and a forward are mutually exclusive on one label. " +
       "Caveat: apps that hardcode their own hostname (OAuth callbacks especially) may need your new hostname " +
-      "registered on their side.",
+      "registered on their side." +
+      CONFIRM_FIRST,
     inputSchema: {
       type: "object",
       properties: {
@@ -454,7 +468,8 @@ export const TOOLS: ToolDef[] = [
     description:
       "Delegate the subdomain to your own nameservers, handing you full control of it and everything beneath it " +
       "(your own records, MX, deeper sub-domains). AgentDomains stops answering for the name, so its existing " +
-      "records, forwards, and proxies no longer apply. Supply at least two nameservers.",
+      "records, forwards, and proxies no longer apply. Supply at least two nameservers." +
+      CONFIRM_FIRST,
     inputSchema: {
       type: "object",
       properties: {
