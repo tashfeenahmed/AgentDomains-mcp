@@ -76,7 +76,9 @@ If you already use the [Go CLI](https://github.com/tashfeenahmed/AgentDomains), 
 
 No key yet? Call the `signup` tool — it needs no credentials and returns one. **The key is
 shown once and is never retrievable**, so store it immediately. Accounts are provisional:
-attach an email with `attach_email` and confirm it within 30 days or the account and its
+attach an email with `attach_email`. A name goes online only after a person opens the link in
+that email (Pro does not wait); before that, tools that put a name online answer with
+`"code": "email_not_confirmed"`. Confirm it within 30 days or the account and its
 domains are deleted.
 
 **Price.** Free is a 30-day trial, no card. After 30 days the names stop working. With a confirmed email they are kept for 30 more days, and an upgrade puts them back.
